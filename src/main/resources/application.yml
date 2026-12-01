@@ -1,0 +1,13 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  thymeleaf:
+    cache: false
+
+# Set APP_ADMIN_EMAIL and APP_ADMIN_PASSWORD in the environment before deployment.
+# The fallback is for local classroom demonstration only; change it before public deployment.
+meditrack:
+  admin:
+    email: ${APP_ADMIN_EMAIL:admin@meditrack.local}
+    password: ${APP_ADMIN_PASSWORD:ChangeThisLocalPassword!}
