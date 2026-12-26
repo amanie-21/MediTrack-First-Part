@@ -1,16 +1,22 @@
+
 package com.meditrack.platform.service;
 
 import com.meditrack.platform.domain.Appointment;
-import java.util.ArrayList;
-import java.util.Comparator;
+import org.springframework.jdbc.core.JdbcTemplate;
+
 import java.util.List;
 
 public class AppointmentManager {
-    private final List<Appointment> appointments = new ArrayList<>();
+
+    private final JdbcTemplate jdbcTemplate;
     private final PatientManager patientManager;
     private final DoctorManager doctorManager;
 
-    public AppointmentManager(PatientManager patientManager, DoctorManager doctorManager) {
+    public AppointmentManager(
+            JdbcTemplate jdbcTemplate,
+            PatientManager patientManager,
+            DoctorManager doctorManager) {
+        this.jdbcTemplate = jdbcTemplate;
         this.patientManager = patientManager;
         this.doctorManager = doctorManager;
     }
@@ -21,54 +27,115 @@ public class AppointmentManager {
 
     public synchronized boolean checkAvailability(String doctorId, String date, String time) {
         if (doctorId == null || date == null || time == null) return false;
-        for (Appointment a : appointments) {
-            boolean sameDoctor = a.getDoctorId().equalsIgnoreCase(doctorId.trim());
-            boolean sameDate = a.getDate().equalsIgnoreCase(date.trim());
-            boolean sameTime = a.getTime().equalsIgnoreCase(time.trim());
-            boolean active = !"Cancelled".equalsIgnoreCase(a.getStatus());
-            if (sameDoctor && sameDate && sameTime && active) return false;
-        }
-        return true;
+
+        Integer count = jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM appointments " +
+            "WHERE UPPER(doctor_id) = UPPER(?) " +
+            "AND appointment_date = ? " +
+            "AND appointment_time = ? " +
+            "AND UPPER(status) <> 'CANCELLED'",
+            Integer.class,
+            doctorId.trim(),
+            date.trim(),
+            time.trim()
+        );
+
+        return count != null && count == 0;
     }
 
     public synchronized String bookAppointment(Appointment appointment) {
         if (appointment == null) return "Cannot book a null appointment.";
-        if (!isValidAppointmentId(appointment.getAppointmentId()))
+
+        if (!isValidAppointmentId(appointment.getAppointmentId())) {
             return "Invalid Appointment ID format. Expected APP-YYYY-NNN (e.g., APP-2026-001).";
-        if (searchAppointment(appointment.getAppointmentId()) != null)
-            return "Appointment ID " + appointment.getAppointmentId().trim() + " already exists.";
-        if (patientManager.searchPatient(appointment.getPatientId()) == null)
-            return "Patient ID " + appointment.getPatientId() + " is not registered.";
-        if (doctorManager.searchDoctor(appointment.getDoctorId()) == null)
-            return "Doctor ID " + appointment.getDoctorId() + " is not registered.";
-        if (!checkAvailability(appointment.getDoctorId(), appointment.getDate(), appointment.getTime()))
-            return "Doctor " + appointment.getDoctorId() + " already has a scheduled appointment on " + appointment.getDate() + " at " + appointment.getTime() + ".";
-        appointment.setAppointmentId(appointment.getAppointmentId().trim().toUpperCase());
-        appointment.setPatientId(appointment.getPatientId().trim().toUpperCase());
-        appointment.setDoctorId(appointment.getDoctorId().trim().toUpperCase());
+        }
+
+        String appointmentId = appointment.getAppointmentId().trim().toUpperCase();
+        String patientId = appointment.getPatientId().trim().toUpperCase();
+        String doctorId = appointment.getDoctorId().trim().toUpperCase();
+
+        if (searchAppointment(appointmentId) != null) {
+            return "Appointment ID " + appointmentId + " already exists.";
+        }
+
+        if (patientManager.searchPatient(patientId) == null) {
+            return "Patient ID " + patientId + " is not registered.";
+        }
+
+        if (doctorManager.searchDoctor(doctorId) == null) {
+            return "Doctor ID " + doctorId + " is not registered.";
+        }
+
+        if (!checkAvailability(doctorId, appointment.getDate(), appointment.getTime())) {
+            return "Doctor " + doctorId + " already has a scheduled appointment on "
+                + appointment.getDate() + " at " + appointment.getTime() + ".";
+        }
+
+        appointment.setAppointmentId(appointmentId);
+        appointment.setPatientId(patientId);
+        appointment.setDoctorId(doctorId);
         appointment.setStatus("Scheduled");
-        appointments.add(appointment);
+
+        jdbcTemplate.update(
+            "INSERT INTO appointments " +
+            "(appointment_id, patient_id, doctor_id, appointment_date, appointment_time, status) " +
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            appointment.getAppointmentId(),
+            appointment.getPatientId(),
+            appointment.getDoctorId(),
+            appointment.getDate(),
+            appointment.getTime(),
+            appointment.getStatus()
+        );
+
         return null;
     }
 
     public synchronized Appointment searchAppointment(String appointmentId) {
         if (appointmentId == null) return null;
-        for (Appointment a : appointments) {
-            if (a.getAppointmentId().equalsIgnoreCase(appointmentId.trim())) return a;
-        }
-        return null;
+
+        List<Appointment> results = jdbcTemplate.query(
+            "SELECT * FROM appointments WHERE UPPER(appointment_id) = UPPER(?)",
+            (rs, rowNum) -> new Appointment(
+                rs.getString("appointment_id"),
+                rs.getString("patient_id"),
+                rs.getString("doctor_id"),
+                rs.getString("appointment_date"),
+                rs.getString("appointment_time"),
+                rs.getString("status")
+            ),
+            appointmentId.trim()
+        );
+
+        return results.isEmpty() ? null : results.get(0);
     }
 
     public synchronized String cancelAppointment(String appointmentId) {
         Appointment existing = searchAppointment(appointmentId);
-        if (existing == null) return "Appointment " + appointmentId + " not found.";
-        existing.setStatus("Cancelled");
+
+        if (existing == null) {
+            return "Appointment " + appointmentId + " not found.";
+        }
+
+        jdbcTemplate.update(
+            "UPDATE appointments SET status = 'Cancelled' WHERE UPPER(appointment_id) = UPPER(?)",
+            appointmentId.trim()
+        );
+
         return null;
     }
 
     public synchronized List<Appointment> getScheduledQueue() {
-        List<Appointment> copy = new ArrayList<>(appointments);
-        copy.sort(Comparator.comparing(a -> (a.getDate() + " " + a.getTime()).toLowerCase()));
-        return copy;
+        return jdbcTemplate.query(
+            "SELECT * FROM appointments ORDER BY appointment_date, appointment_time",
+            (rs, rowNum) -> new Appointment(
+                rs.getString("appointment_id"),
+                rs.getString("patient_id"),
+                rs.getString("doctor_id"),
+                rs.getString("appointment_date"),
+                rs.getString("appointment_time"),
+                rs.getString("status")
+            )
+        );
     }
 }

@@ -1,83 +1,149 @@
-# MediTrack — Hospital Patient Record and Appointment Management System
+# MediTrack
 
-A beginner-readable Java web application for the CS2010 Object-Oriented Programming group project.
-The web interface is built with Spring Boot, Spring MVC and Thymeleaf. The core project logic remains in Java domain classes and manager classes.
+## Hospital Patient Record and Appointment Management System
 
-## Team and original module ownership
+MediTrack is a Java web application developed for the CS2010 Object-Oriented Programming group project at SIT. It helps manage patient information, doctor information, medical records, and appointments in one system.
 
-| Member | Original responsibility |
+## Team Members
+
+| Name | Main Responsibility |
 |---|---|
-| Amanuel Tilahun Bisema | `HospitalSystem`, application integration and main web controller |
-| Abdulhak Kedir Omer | `Patient`, `PatientManager` |
-| Hachalu Taressa Bekele | `Doctor`, `DoctorManager` |
-| Yasin Woticha Nure | `MedicalRecord`, `MedicalRecordManager` |
-| Greaterthan Abebe Sarmiso | `Appointment`, `AppointmentManager` |
+| Amanuel Tilahun Bisema | HospitalSystem and application integration |
+| Abdulhak Kedir Omer | Patient and PatientManager |
+| Hachalu Taressa Bekele | Doctor and DoctorManager |
+| Yasin Woticha Nure | MedicalRecord and MedicalRecordManager |
+| Greaterthan Abebe Sarmiso | Appointment and AppointmentManager |
 
-This table records the agreed module plan. Each member should review, understand, and make commits only for work they actually complete.
+## Technologies Used
+
+- Java 17
+- Spring Boot 3.3.5
+- Spring MVC
+- Thymeleaf
+- Spring JDBC
+- H2 Database
+- Maven
+- HTML and CSS
+
+## Main Features
+
+### Patient Management
+- Register patients.
+- Search for patients.
+- Update patient information.
+- View registered patients.
+
+### Doctor Management
+- Register doctors.
+- Search for doctors.
+- Update doctor information.
+- View registered doctors.
+
+### Medical Record Management
+- Create medical records.
+- Link records to patients and doctors.
+- Search and view medical records.
+
+### Appointment Management
+- Book appointments.
+- Search for appointments.
+- Check doctor availability.
+- Prevent appointment time conflicts.
+- Cancel appointments.
+- Keep cancelled appointments in the system.
+- Allow cancelled time slots to be booked again.
+- Display scheduled appointments in order.
+
+## ID Formats
+
+| Type | Format | Example |
+|---|---|---|
+| Patient | TG-YYYY-NNN | TG-2026-001 |
+| Doctor | DOC-NNN | DOC-001 |
+| Medical Record | MR-YYYY-DIAG-NNN | MR-2026-CAR-001 |
+| Appointment | APP-YYYY-NNN | APP-2026-001 |
+
+## Database
+
+MediTrack uses an H2 file-based database.
+
+Patient information, doctor information, medical records, and appointments are stored in the database and remain available after the application restarts.
+
+The database is stored in the `data` folder.
 
 ## Requirements
 
 - Java 17 or newer
-- Maven 3.8+
-- Internet connection on the first build so Maven can download dependencies
+- Maven 3.8 or newer
+- Internet connection for the first build
 
-## Run locally
+## How to Run
 
-Windows PowerShell:
-
-```powershell
-$env:APP_ADMIN_EMAIL="admin@meditrack.local"
-$env:APP_ADMIN_PASSWORD="Choose-A-Strong-Local-Password"
-mvn spring-boot:run
-```
-
-Linux/macOS:
+Clone the project:
 
 ```bash
-export APP_ADMIN_EMAIL="admin@meditrack.local"
-export APP_ADMIN_PASSWORD="Choose-A-Strong-Local-Password"
-mvn spring-boot:run
+git clone -b meditrack-chronological https://github.com/amanie-21/MediTrack-First-Part.git
 ```
 
-Open http://localhost:8080 and sign in using the environment values above.
+Open the project folder:
 
-To build an executable JAR:
+```bash
+cd MediTrack-First-Part
+```
+
+Build the application:
 
 ```bash
 mvn clean package
+```
+
+Run the application:
+
+```bash
 java -jar target/app.jar
 ```
 
-Render can run the application using the included `Dockerfile`. Set `APP_ADMIN_EMAIL` and `APP_ADMIN_PASSWORD` as Render environment variables. The server reads Render's `PORT` variable.
+Open the application in your browser:
 
-## Main functions
+```text
+http://localhost:8080/login
+```
 
-- Dashboard counts for patients, doctors, records and scheduled appointments.
-- Register, search and update patient/doctor information where implemented in the manager/controller.
-- Create and view medical records linked to registered patients and doctors.
-- Book, search and cancel appointments.
-- Prevent booking the same doctor at the same date and time when an active appointment already exists.
-- Keep cancelled appointments in the list with their cancelled status.
+If port 8080 is already in use, run:
 
-## Important limitations — read before submission
+```bash
+java -jar target/app.jar --server.port=8081
+```
 
-1. The current manager classes use Java `ArrayList` collections. Data is held in application memory and is reset when the server restarts. This is a classroom prototype, not a production hospital record system.
-2. The SQL files included in the source archive are design/reference scripts; the current application does not connect them to a database.
-3. The billing, pharmacy, laboratory, triage, audit and print templates are interface mockups, not complete working modules. The implemented scope is patients, doctors, medical records and appointments.
-4. This project is not suitable for real patient data or public clinical use. It has a simple session-based demonstration login, not production-grade authentication or authorization.
-5. Automated integration tests have not yet been added. Run the application and manually verify each workflow before presenting it.
+Then open:
 
-## Suggested manual acceptance test
+```text
+http://localhost:8081/login
+```
 
-1. Sign in.
-2. Register a patient with an ID such as `TG-2026-002`.
-3. Register a doctor with an ID such as `DOC-002`.
-4. Create a medical record referencing those two IDs.
-5. Book an appointment for that patient and doctor.
-6. Try to book the same doctor at the same date and time; the second booking should be rejected.
-7. Cancel the first appointment and verify that its status changes to Cancelled.
-8. Restart the server and observe the current in-memory storage limitation.
+## Login
 
-## Git collaboration
+Default local demonstration account:
 
-Use the existing shared repository and preserve its historical commits. Do not backdate commits or attribute work to another person. Each student should use their own GitHub account and commit identity for work they personally review and complete. A push may contain one or more commits; a commit is not the same thing as a push.
+- Email: `admin@meditrack.local`
+- Password: `ChangeThisLocalPassword!`
+
+The login details can be changed using the `APP_ADMIN_EMAIL` and `APP_ADMIN_PASSWORD` environment variables.
+
+## Project Verification
+
+The application has been built successfully and its main workflows have been tested manually.
+
+The manual checks included:
+
+- Patient registration and database persistence.
+- Doctor registration and database persistence.
+- Medical record creation and database persistence.
+- Appointment booking and database persistence.
+- Prevention of appointment conflicts.
+- Appointment cancellation.
+- Reuse of cancelled appointment time slots.
+- Searching for cancelled appointments.
+
+Automated integration tests have not yet been added.
+
