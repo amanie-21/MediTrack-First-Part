@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediTrack — Staff Sign In</title>
+  <link rel="stylesheet" th:href="@{/app.css}">
+</head>
+<body>
+  <main class="auth-wrap">
+    <form class="auth-card" th:action="@{/login}" method="post">
+      <div class="brand" style="color:var(--accent);font-size:1.35rem;">MediTrack</div>
+      <p class="muted">Sign in with your staff account. Default local dev: <code>admin@meditrack.local</code> / <code>admin123</code></p>
+
+      <div th:if="${error}" class="alert-error" th:text="${error}"></div>
+
+      <label>Email
+        <input type="email" name="email" th:value="${email ?: 'admin@meditrack.local'}" required>
+      </label>
+
+      <label>Password
+        <input type="password" name="password" placeholder="Enter password" required>
+      </label>
+
+      <label>TOTP Code (if MFA enabled)
+        <input type="text" name="totp" autocomplete="one-time-code" placeholder="Optional">
+      </label>
+
+      <button type="submit" class="btn" style="width:100%;">Sign In</button>
+    </form>
+  </main>
+</body>
+</html>

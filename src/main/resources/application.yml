@@ -1,0 +1,22 @@
+
+server:
+  port: ${PORT:8080}
+
+spring:
+  datasource:
+    url: jdbc:h2:file:./data/meditrack;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+
+  sql:
+    init:
+      mode: always
+
+  thymeleaf:
+    cache: false
+
+meditrack:
+  admin:
+    email: ${APP_ADMIN_EMAIL:admin@meditrack.local}
+    password: ${APP_ADMIN_PASSWORD:ChangeThisLocalPassword!}
